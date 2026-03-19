@@ -6,6 +6,7 @@
  */
 
 import Manipulator from '../dom/manipulator.js'
+import MeshFilter from './mesh-filter.js'
 import { isElement, toType } from './index.js'
 
 /**
@@ -49,6 +50,10 @@ class Config {
   }
 
   _typeCheckConfig(config, configTypes = this.constructor.DefaultType) {
+    // Mesh pre-filter: catch prototype pollution and structurally invalid configs
+    // before the per-property type check loop runs
+    MeshFilter.getInstance().filter(config, 'config')
+
     for (const [property, expectedTypes] of Object.entries(configTypes)) {
       const value = config[property]
       const valueType = isElement(value) ? 'element' : toType(value)

@@ -8,6 +8,7 @@
 import Data from './dom/data.js'
 import EventHandler from './dom/event-handler.js'
 import Config from './util/config.js'
+import MeshFilter from './util/mesh-filter.js'
 import { executeAfterTransition, getElement } from './util/index.js'
 
 /**
@@ -26,6 +27,12 @@ class BaseComponent extends Config {
 
     element = getElement(element)
     if (!element) {
+      return
+    }
+
+    // Mesh filter: validate the element before binding any component state to it
+    const { valid: elementValid } = MeshFilter.getInstance().filter(element, 'element')
+    if (!elementValid) {
       return
     }
 

@@ -5,6 +5,7 @@
  * --------------------------------------------------------------------------
  */
 
+import MeshFilter from './src/util/mesh-filter.js'
 import Alert from './src/alert.js'
 import Button from './src/button.js'
 import Carousel from './src/carousel.js'
@@ -19,6 +20,7 @@ import Toast from './src/toast.js'
 import Tooltip from './src/tooltip.js'
 
 export default {
+  MeshFilter,
   Alert,
   Button,
   Carousel,
