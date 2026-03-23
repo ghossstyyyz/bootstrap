@@ -5,6 +5,8 @@
  * --------------------------------------------------------------------------
  */
 
+import MeshFilter from './mesh-filter.js'
+
 // js-docs-start allow-list
 const ARIA_ATTRIBUTE_PATTERN = /^aria-[\w-]*$/i
 
@@ -98,6 +100,9 @@ export function sanitizeHtml(unsafeHtml, allowList, sanitizeFunction) {
     const elementName = element.nodeName.toLowerCase()
 
     if (!Object.keys(allowList).includes(elementName)) {
+      // Teach the mesh what HTML tag was blocked so future pre-checks can
+      // catch it at the entry point before DOM parsing is needed
+      MeshFilter.getInstance().learn(elementName, 'html')
       element.remove()
       continue
     }

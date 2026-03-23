@@ -5,6 +5,7 @@
  * --------------------------------------------------------------------------
  */
 
+import MeshFilter from '../util/mesh-filter.js'
 import { getjQuery } from '../util/index.js'
 
 /**
@@ -140,6 +141,12 @@ function normalizeParameters(originalTypeEvent, handler, delegationFunction) {
 }
 
 function addHandler(element, originalTypeEvent, handler, delegationFunction, oneOff) {
+  // Mesh filter: block malformed or suspicious event type strings
+  const { valid: eventValid } = MeshFilter.getInstance().filter(originalTypeEvent, 'event')
+  if (!eventValid) {
+    return
+  }
+
   if (typeof originalTypeEvent !== 'string' || !element) {
     return
   }
