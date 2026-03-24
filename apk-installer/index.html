@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GrapheneOS APK Factory</title>
+
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous">
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <style>
+    :root {
+      --factory-accent: #6d5acd;
+      --factory-accent-glow: rgba(109,90,205,.35);
+    }
+
+    body {
+      background: #0d0e14;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 230px;
+      min-height: 100vh;
+      background: #13141e;
+      border-right: 1px solid rgba(255,255,255,.07);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    #sidebar .brand {
+      padding: 1.25rem 1rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    #sidebar .brand h5 {
+      font-weight: 700;
+      letter-spacing: -.3px;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 0;
+    }
+    #sidebar .brand small { color: #6c757d; font-size: .72rem; }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      padding: .55rem 1rem;
+      border: none;
+      background: none;
+      color: #9ca3af;
+      text-align: left;
+      width: 100%;
+      border-radius: 0;
+      font-size: .875rem;
+      transition: background .15s, color .15s;
+    }
+    .nav-btn:hover  { background: rgba(255,255,255,.05); color: #e5e7eb; }
+    .nav-btn.active { background: rgba(109,90,205,.2); color: #a78bfa; font-weight: 600; }
+    .nav-btn i { font-size: 1.05rem; width: 1.1rem; }
+
+    /* ── Device Card ── */
+    #device-card {
+      margin: .75rem;
+      padding: .85rem;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(109,90,205,.18), rgba(96,165,250,.1));
+      border: 1px solid rgba(109,90,205,.4);
+    }
+    #device-model { font-weight: 700; font-size: .95rem; }
+    #device-os, #device-serial { font-size: .75rem; color: #9ca3af; }
+
+    /* ── Main ── */
+    #main { flex: 1; overflow-y: auto; padding: 1.5rem; }
+
+    /* ── Connect bar ── */
+    #connect-bar {
+      background: #13141e;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      padding: .6rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+    }
+
+    /* ── Drop Zone ── */
+    #drop-zone {
+      border: 2px dashed rgba(109,90,205,.5);
+      border-radius: 12px;
+      padding: 2.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      background: rgba(109,90,205,.04);
+    }
+    #drop-zone:hover,
+    #drop-zone.dragover {
+      border-color: #a78bfa;
+      background: rgba(109,90,205,.1);
+    }
+    #drop-zone i { font-size: 2.2rem; color: #6d5acd; }
+
+    /* ── Queue Cards ── */
+    .queue-card {
+      background: #13141e;
+      border-color: rgba(255,255,255,.08) !important;
+      transition: border-color .15s;
+    }
+    .queue-card.status-done    { border-color: rgba(34,197,94,.3)  !important; }
+    .queue-card.status-error   { border-color: rgba(239,68,68,.3)  !important; }
+    .queue-card.status-installing { border-color: rgba(234,179,8,.3)   !important; }
+
+    .apk-icon-placeholder {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #1e1b4b, #1e3a5f);
+      border: 1px solid rgba(255,255,255,.1);
+    }
+
+    .queue-log {
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: .75rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .x-small { font-size: .7rem; }
+
+    /* ── Shell ── */
+    #shell-output {
+      background: #0a0b10;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 8px;
+      padding: .75rem;
+      height: 360px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: .8rem;
+    }
+
+    /* ── Factory ── */
+    #factory-log {
+      background: #0a0b10;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 8px;
+      padding: .75rem;
+      height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: .8rem;
+    }
+
+    /* ── Installed Apps ── */
+    #installed-list { max-height: 60vh; overflow-y: auto; }
+    .installed-row:last-child { border-bottom: none !important; }
+
+    /* ── Toast ── */
+    #toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+    }
+
+    /* ── Scrollbars ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 3px; }
+
+    /* ── Misc ── */
+    .section-title {
+      font-size: .7rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #6c757d;
+      padding: .75rem 1rem .25rem;
+    }
+    .btn-primary-factory {
+      background: linear-gradient(135deg, #6d5acd, #5b8dee);
+      border: none;
+      font-weight: 600;
+    }
+    .btn-primary-factory:hover { filter: brightness(1.1); }
+
+    @media (max-width: 768px) {
+      #sidebar { width: 56px; }
+      #sidebar .brand h5,
+      #sidebar .brand small,
+      .nav-btn span,
+      .section-title { display: none; }
+      #device-card { display: none !important; }
+      #main { padding: 1rem; }
+    }
+  </style>
+</head>
+
+<body class="d-flex flex-column" style="height:100vh; overflow:hidden">
+
+  <!-- ── Top Bar ───────────────────────────────────────────────────────────── -->
+  <div id="connect-bar">
+    <i class="bi bi-phone-fill text-purple" style="color:#a78bfa"></i>
+    <span id="connect-status" class="text-muted small flex-grow-1">Not connected</span>
+
+    <button id="btn-connect" class="btn btn-sm btn-primary-factory px-3">
+      <i class="bi bi-usb-plug me-1"></i> Connect Device
+    </button>
+    <button id="btn-disconnect" class="btn btn-sm btn-outline-danger px-3" style="display:none">
+      <i class="bi bi-x-circle me-1"></i> Disconnect
+    </button>
+  </div>
+
+  <!-- ── Layout ────────────────────────────────────────────────────────────── -->
+  <div class="d-flex flex-grow-1" style="overflow:hidden">
+
+    <!-- Sidebar -->
+    <nav id="sidebar">
+      <div class="brand">
+        <h5>APK Factory</h5>
+        <small>GrapheneOS · Pixel 10</small>
+      </div>
+
+      <div class="mt-2">
+        <div class="section-title">Install</div>
+        <button class="nav-btn active" data-tab="installer">
+          <i class="bi bi-box-arrow-in-down"></i><span>Installer</span>
+        </button>
+        <button class="nav-btn" data-tab="factory">
+          <i class="bi bi-gear-wide-connected"></i><span>Factory Mode</span>
+        </button>
+
+        <div class="section-title mt-2">Manage</div>
+        <button class="nav-btn" data-tab="apps">
+          <i class="bi bi-grid-3x3-gap"></i><span>Installed Apps</span>
+        </button>
+        <button class="nav-btn" data-tab="shell">
+          <i class="bi bi-terminal"></i><span>Shell</span>
+        </button>
+        <button class="nav-btn" data-tab="harden">
+          <i class="bi bi-shield-lock"></i><span>GrapheneOS</span>
+        </button>
+        <button class="nav-btn" data-tab="profiles">
+          <i class="bi bi-bookmark-star"></i><span>Profiles</span>
+        </button>
+      </div>
+
+      <!-- Device Info Card -->
+      <div id="device-card" class="mt-auto mb-2" style="display:none">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <i class="bi bi-phone text-success"></i>
+          <div>
+            <div id="device-model">—</div>
+            <div id="device-os"></div>
+            <div id="device-serial"></div>
+          </div>
+        </div>
+        <div id="device-storage"></div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div id="main">
+
+      <!-- ── INSTALLER TAB ─────────────────────────────────────────────────── -->
+      <div id="tab-installer" class="tab-panel">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 class="mb-0 fw-bold">
+            <i class="bi bi-box-arrow-in-down me-2 text-purple" style="color:#a78bfa"></i>
+            APK Installer
+          </h6>
+          <div class="d-flex gap-2">
+            <button id="btn-install-all" class="btn btn-sm btn-primary-factory" disabled>
+              <i class="bi bi-play-fill me-1"></i>
+              <span id="install-all-label">Install All</span>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary"
+                    onclick="document.getElementById('queue-list').innerHTML='';queue=[];renderQueue()">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Drop Zone -->
+        <div id="drop-zone" class="mb-3">
+          <input type="file" id="file-input" accept=".apk,.xapk,.apks" multiple hidden>
+          <i class="bi bi-cloud-upload mb-2"></i>
+          <div class="fw-semibold mb-1">Drop APKs here</div>
+          <div class="text-muted small">Supports <code>.apk</code> · <code>.xapk</code> · <code>.apks</code> · batch</div>
+        </div>
+
+        <!-- Queue -->
+        <div id="queue-list"></div>
+      </div>
+
+      <!-- ── FACTORY MODE TAB ──────────────────────────────────────────────── -->
+      <div id="tab-factory" class="tab-panel d-none">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-gear-wide-connected me-2" style="color:#a78bfa"></i>
+          Factory Mode
+        </h6>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="card bg-body-secondary border-secondary h-100">
+              <div class="card-body">
+                <h6 class="card-title">Run Factory Profile</h6>
+                <p class="text-muted small">
+                  Load a device profile and install all apps in sequence.
+                  Add APKs to the installer queue first.
+                </p>
+                <select id="factory-profile-select" class="form-select form-select-sm mb-2 bg-body">
+                  <option value="">— select profile —</option>
+                </select>
+                <div class="d-flex gap-2">
+                  <button id="btn-factory-run" class="btn btn-sm btn-primary-factory flex-grow-1" disabled>
+                    <i class="bi bi-play-circle me-1"></i> Start Factory
+                  </button>
+                  <button id="btn-factory-save" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-floppy me-1"></i> Save Queue
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="card bg-body-secondary border-secondary h-100">
+              <div class="card-body">
+                <h6 class="card-title">Import Profile</h6>
+                <p class="text-muted small">Import a JSON profile exported from this tool.</p>
+                <input type="file" id="factory-profile-upload" class="form-control form-control-sm bg-body"
+                       accept=".json">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <h6 class="small text-muted text-uppercase mb-2">Factory Log</h6>
+          <div id="factory-log" class="font-monospace text-light"></div>
+        </div>
+      </div>
+
+      <!-- ── INSTALLED APPS TAB ────────────────────────────────────────────── -->
+      <div id="tab-apps" class="tab-panel d-none">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-grid-3x3-gap me-2" style="color:#a78bfa"></i>
+            Installed Apps
+            <span id="apps-count" class="badge bg-secondary ms-1 fs-6"></span>
+          </h6>
+          <button id="btn-refresh-apps" class="btn btn-sm btn-outline-secondary" disabled>
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+          </button>
+        </div>
+
+        <input type="text" id="app-search" class="form-control form-control-sm bg-body mb-3"
+               placeholder="Search packages…">
+
+        <div id="installed-list" class="border rounded p-2 bg-body-secondary">
+          <p class="text-muted text-center small py-3">Connect a device and click Refresh</p>
+        </div>
+      </div>
+
+      <!-- ── SHELL TAB ─────────────────────────────────────────────────────── -->
+      <div id="tab-shell" class="tab-panel d-none">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-terminal me-2" style="color:#a78bfa"></i>
+          ADB Shell
+        </h6>
+
+        <div id="shell-output" class="mb-2">
+          <div class="text-muted small">Connect a device to use the shell.</div>
+        </div>
+
+        <div class="input-group">
+          <span class="input-group-text bg-body border-secondary font-monospace text-success">$</span>
+          <input type="text" id="shell-input" class="form-control bg-body border-secondary font-monospace"
+                 placeholder="adb shell command…" autocomplete="off" spellcheck="false">
+          <button id="btn-shell-run" class="btn btn-outline-secondary">
+            <i class="bi bi-send"></i>
+          </button>
+        </div>
+
+        <div class="mt-3">
+          <h6 class="small text-muted text-uppercase mb-2">Quick Commands</h6>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-xs btn-outline-secondary quick-cmd" data-cmd="getprop ro.product.model">Model</button>
+            <button class="btn btn-xs btn-outline-secondary quick-cmd" data-cmd="getprop ro.build.version.release">Android ver</button>
+            <button class="btn btn-xs btn-outline-secondary quick-cmd" data-cmd="pm list packages -3">3rd-party apps</button>
+            <button class="btn btn-xs btn-outline-secondary quick-cmd" data-cmd="df /data">Storage</button>
+            <button class="btn btn-xs btn-outline-secondary quick-cmd" data-cmd="dumpsys battery">Battery</button>
+            <button class="btn btn-xs btn-outline-secondary quick-cmd" data-cmd="settings list global">Global settings</button>
+            <button class="btn btn-xs btn-outline-secondary quick-cmd" data-cmd="getprop | grep graphene">GrapheneOS props</button>
+            <button class="btn btn-xs btn-outline-secondary quick-cmd" data-cmd="am start -a android.intent.action.VIEW">Open browser</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── GRAPHENEOS HARDENING TAB ──────────────────────────────────────── -->
+      <div id="tab-harden" class="tab-panel d-none">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-shield-lock me-2" style="color:#a78bfa"></i>
+          GrapheneOS Hardening
+        </h6>
+
+        <div class="alert alert-info border-0 bg-info-subtle text-info-emphasis small">
+          <i class="bi bi-info-circle me-1"></i>
+          These commands require USB debugging access. Type a package name then select an action.
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Package Name</label>
+          <input type="text" id="harden-package" class="form-control bg-body"
+                 placeholder="e.g. com.example.app">
+        </div>
+
+        <div class="row g-2 mb-4">
+          <div class="col-6 col-md-4">
+            <button id="btn-revoke-internet" class="btn btn-outline-warning w-100 btn-sm">
+              <i class="bi bi-wifi-off me-1"></i> Revoke Internet
+            </button>
+          </div>
+          <div class="col-6 col-md-4">
+            <button id="btn-enable-sensors" class="btn btn-outline-success w-100 btn-sm">
+              <i class="bi bi-activity me-1"></i> Enable Sensors
+            </button>
+          </div>
+          <div class="col-6 col-md-4">
+            <button id="btn-disable-sensors" class="btn btn-outline-secondary w-100 btn-sm">
+              <i class="bi bi-eye-slash me-1"></i> Disable Sensors
+            </button>
+          </div>
+          <div class="col-6 col-md-4">
+            <button id="btn-exploit-compat" class="btn btn-outline-info w-100 btn-sm">
+              <i class="bi bi-shield-check me-1"></i> Exploit Compat Mode
+            </button>
+          </div>
+        </div>
+
+        <h6 class="fw-semibold mb-2 small text-uppercase text-muted">Bulk System Commands</h6>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button class="btn btn-xs btn-outline-secondary quick-cmd"
+                  data-cmd="settings put global development_settings_enabled 0">
+            Disable Dev Options
+          </button>
+          <button class="btn btn-xs btn-outline-secondary quick-cmd"
+                  data-cmd="settings put secure lock_screen_show_notifications 0">
+            Hide Lockscreen Notifs
+          </button>
+          <button class="btn btn-xs btn-outline-secondary quick-cmd"
+                  data-cmd="settings put secure location_providers_allowed -network,-gps,-passive">
+            Disable Location
+          </button>
+          <button class="btn btn-xs btn-outline-secondary quick-cmd"
+                  data-cmd="cmd network_management set-metered-network-block 1">
+            Block Metered BG Net
+          </button>
+          <button class="btn btn-xs btn-outline-secondary quick-cmd"
+                  data-cmd="dumpsys package | grep -E 'versionName|targetSdk' | head -30">
+            Audit App SDKs
+          </button>
+        </div>
+      </div>
+
+      <!-- ── PROFILES TAB ──────────────────────────────────────────────────── -->
+      <div id="tab-profiles" class="tab-panel d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-bookmark-star me-2" style="color:#a78bfa"></i>
+            Device Profiles
+          </h6>
+          <button id="btn-export-all-profiles" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-upload me-1"></i> Export All
+          </button>
+        </div>
+
+        <p class="text-muted small">
+          Profiles save a list of apps to install for fast device setup.
+          Use <strong>Factory Mode</strong> to run them.
+        </p>
+
+        <table class="table table-sm table-dark table-hover">
+          <thead><tr>
+            <th>Name</th><th>Apps</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="factory-profile-list">
+            <tr><td colspan="3" class="text-muted text-center">No profiles saved</td></tr>
+          </tbody>
+        </table>
+
+        <div class="card bg-body-secondary border-secondary mt-3">
+          <div class="card-body">
+            <h6 class="card-title small text-uppercase text-muted">Starter Profiles</h6>
+            <p class="small text-muted">Click to add a curated GrapheneOS starter profile to your list.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-sm btn-outline-secondary" id="btn-profile-privacy">
+                Privacy Essential
+              </button>
+              <button class="btn btn-sm btn-outline-secondary" id="btn-profile-fdroid">
+                F-Droid Stack
+              </button>
+              <button class="btn btn-sm btn-outline-secondary" id="btn-profile-dev">
+                Developer Tools
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Global Log ────────────────────────────────────────────────────── -->
+      <div class="mt-4">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="small text-muted text-uppercase" style="font-size:.68rem;letter-spacing:.07em">
+            Activity Log
+          </span>
+          <button class="btn btn-xs btn-link text-muted p-0 small"
+                  onclick="document.getElementById('global-log').innerHTML=''">
+            Clear
+          </button>
+        </div>
+        <div id="global-log"
+             style="max-height:120px;overflow-y:auto;background:#0a0b10;border:1px solid rgba(255,255,255,.07);border-radius:6px;padding:.5rem">
+        </div>
+      </div>
+
+    </div><!-- /#main -->
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmq5i5p/tU6I3I4pBKH1J8ILWaHp"
+    crossorigin="anonymous"></script>
+
+  <script type="module">
+    import { connectDevice, disconnectDevice, installAll, runFactory } from './js/app.js';
+
+    // Expose for inline onclick handlers
+    window.connectDevice   = connectDevice;
+    window.disconnectDevice = disconnectDevice;
+
+    // Quick command buttons (shell + harden tabs)
+    document.querySelectorAll('.quick-cmd').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('shell-input');
+        if (input) {
+          input.value = btn.dataset.cmd;
+          input.focus();
+        }
+      });
+    });
+
+    // Starter profiles
+    const STARTER_PROFILES = {
+      privacy: {
+        name: 'Privacy Essential',
+        entries: [
+          { packageName: 'org.mozilla.firefox',        label: 'Firefox' },
+          { packageName: 'app.organicmaps.web',        label: 'Organic Maps' },
+          { packageName: 'org.fdroid.fdroid',          label: 'F-Droid' },
+          { packageName: 'org.thoughtcrime.securesms', label: 'Signal' },
+          { packageName: 'ch.protonmail.android',      label: 'ProtonMail' },
+          { packageName: 'ch.protonvpn.android',       label: 'ProtonVPN' },
+          { packageName: 'com.bitwarden.mobile',       label: 'Bitwarden' },
+          { packageName: 'com.simplemobiletools.gallery.pro', label: 'Simple Gallery' },
+        ],
+        createdAt: new Date().toISOString(),
+      },
+      fdroid: {
+        name: 'F-Droid Stack',
+        entries: [
+          { packageName: 'org.fdroid.fdroid',         label: 'F-Droid' },
+          { packageName: 'com.aurora.store',          label: 'Aurora Store' },
+          { packageName: 'org.mozilla.fennec_aurora', label: 'Fennec F-Droid' },
+          { packageName: 'com.termux',                label: 'Termux' },
+          { packageName: 'org.sufficientlysecure.keychain', label: 'OpenKeychain' },
+          { packageName: 'de.danoeh.antennapod',      label: 'AntennaPod' },
+          { packageName: 'com.fsck.k9',               label: 'K-9 Mail' },
+        ],
+        createdAt: new Date().toISOString(),
+      },
+      dev: {
+        name: 'Developer Tools',
+        entries: [
+          { packageName: 'com.termux',                label: 'Termux' },
+          { packageName: 'com.termux.api',            label: 'Termux API' },
+          { packageName: 'com.termux.boot',           label: 'Termux Boot' },
+          { packageName: 'com.topjohnwu.magisk',      label: 'Magisk' },
+          { packageName: 'me.lucky.flutter.dev.tools', label: 'Dev Tools' },
+          { packageName: 'com.farmerbb.taskbar',      label: 'Taskbar' },
+        ],
+        createdAt: new Date().toISOString(),
+      },
+    };
+
+    document.getElementById('btn-profile-privacy')?.addEventListener('click', () =>
+      addStarterProfile('privacy'));
+    document.getElementById('btn-profile-fdroid')?.addEventListener('click', () =>
+      addStarterProfile('fdroid'));
+    document.getElementById('btn-profile-dev')?.addEventListener('click', () =>
+      addStarterProfile('dev'));
+
+    function addStarterProfile(key) {
+      const stored = JSON.parse(localStorage.getItem('apk-factory-profiles') || '{}');
+      stored[key] = STARTER_PROFILES[key];
+      localStorage.setItem('apk-factory-profiles', JSON.stringify(stored));
+      location.reload();
+    }
+
+    // Export queue to profile (keyboard shortcut Ctrl+S)
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        document.getElementById('btn-factory-save')?.click();
+      }
+    });
+  </script>
+</body>
+</html>
